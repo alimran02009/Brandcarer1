@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 
 type SiteSettings = {
   business_name?: string;
@@ -73,6 +74,22 @@ function externalUrl(value?: string): string | undefined {
 
 function App() {
   const [settings, setSettings] = useState<SiteSettings>(defaults);
+  const [enquiry, setEnquiry] = useState({name:"",email:"",company:"",service:"",message:"",website:""});
+  const [sending, setSending] = useState(false);
+  const [enquiryNotice, setEnquiryNotice] = useState("");
+  const [enquirySuccess, setEnquirySuccess] = useState(false);
+
+  async function submitEnquiry(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setSending(true); setEnquiryNotice(""); setEnquirySuccess(false);
+    try {
+      const response = await fetch("/api/leads", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(enquiry)});
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not send your enquiry.");
+      setEnquirySuccess(true); setEnquiryNotice("Thank you. Your enquiry has been sent successfully.");
+      setEnquiry({name:"",email:"",company:"",service:"",message:"",website:""});
+    } catch (error) { setEnquiryNotice(error instanceof Error ? error.message : "Please try again."); }
+    finally { setSending(false); }
+  }
 
   useEffect(() => {
     let active = true;
@@ -182,25 +199,29 @@ function App() {
         <p className="section-kicker">HAVE A PROJECT IN MIND?</p>
         <h2>Let’s make<br /><span>something matter.</span></h2>
         <p>Tell us where you want to go. We’ll help you think through the next step.</p>
-        <a className="button button-primary" href={contactHref}>{cta} <span>↗</span></a>
+        <form className="enquiry-form" onSubmit={submitEnquiry}>
+          <div className="enquiry-grid">
+            <label>Your name *<input required minLength={2} maxLength={100} value={enquiry.name} onChange={e=>setEnquiry(v=>({...v,name:e.target.value}))} placeholder="Your full name" /></label>
+            <label>Email address *<input required type="email" maxLength={254} value={enquiry.email} onChange={e=>setEnquiry(v=>({...v,email:e.target.value}))} placeholder="you@example.com" /></label>
+            <label>Company (optional)<input maxLength={120} value={enquiry.company} onChange={e=>setEnquiry(v=>({...v,company:e.target.value}))} placeholder="Your business name" /></label>
+            <label>What do you need?<select value={enquiry.service} onChange={e=>setEnquiry(v=>({...v,service:e.target.value}))}><option value="">Choose a service</option><option>Social Media Design & Content</option><option>UGC & Video Ads</option><option>AI Chatbot & Automation</option><option>Not sure yet</option></select></label>
+            <label className="enquiry-wide">Tell us about your project *<textarea required minLength={10} maxLength={3000} rows={5} value={enquiry.message} onChange={e=>setEnquiry(v=>({...v,message:e.target.value}))} placeholder="Share your goals, project details or questions…" /></label>
+            <label className="enquiry-honeypot" aria-hidden="true">Leave this field empty<input tabIndex={-1} autoComplete="off" value={enquiry.website} onChange={e=>setEnquiry(v=>({...v,website:e.target.value}))} /></label>
+          </div>
+          <button className="button button-primary enquiry-submit" disabled={sending}>{sending?"Sending…":"Send project enquiry"} <span>↗</span></button>
+          {enquiryNotice && <p className={enquirySuccess?"enquiry-success":"enquiry-error"} role="status">{enquiryNotice}</p>}
+        </form>
         <div className="contact-details">
           {email && <a href={`mailto:${email}`}>{email}</a>}
-          {phone && <a href={`tel:${phone.replace(/[^+\d]/g, "")}`}>{phone}</a>}
+          {phone && <a href={`tel:${phone.replace(/[^+\\d]/g, "")}`}>{phone}</a>}
           {whatsapp && <a href={whatsapp} target="_blank" rel="noreferrer">Chat on WhatsApp ↗</a>}
           {settings.location?.trim() && <span>{settings.location}</span>}
         </div>
         {(settings.business_days?.trim() || settings.business_hours?.trim() || settings.timezone?.trim()) && (
-          <div className="business-hours">
-            <span>{settings.business_days}</span>
-            <span>{settings.business_hours}</span>
-            <span>{settings.timezone}</span>
-          </div>
+          <div className="business-hours"><span>{settings.business_days}</span><span>{settings.business_hours}</span><span>{settings.timezone}</span></div>
         )}
         <div className="social-links">
-          {socialLinks.map(({ key, label }) => {
-            const href = externalUrl(settings[key]);
-            return href ? <a key={key} href={href} target="_blank" rel="noreferrer">{label} ↗</a> : null;
-          })}
+          {socialLinks.map(({ key, label }) => { const href = externalUrl(settings[key]); return href ? <a key={key} href={href} target="_blank" rel="noreferrer">{label} ↗</a> : null; })}
         </div>
       </section>
 
