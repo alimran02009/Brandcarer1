@@ -1,3 +1,34 @@
+import { useEffect, useState } from "react";
+
+type SiteSettings = {
+  business_name?: string;
+  tagline?: string;
+  business_description?: string;
+  location?: string;
+  contact_email?: string;
+  phone?: string;
+  whatsapp_url?: string;
+  facebook_url?: string;
+  instagram_url?: string;
+  linkedin_url?: string;
+  tiktok_url?: string;
+  youtube_url?: string;
+  business_days?: string;
+  business_hours?: string;
+  timezone?: string;
+  seo_title?: string;
+  seo_description?: string;
+  footer_text?: string;
+  primary_cta?: string;
+};
+
+const defaults: SiteSettings = {
+  business_name: "BrandCarer",
+  tagline: "We Care. You Grow.",
+  business_description: "A creative and AI-powered digital marketing agency helping businesses grow through social media design, UGC video ads, and intelligent automation.",
+  primary_cta: "Start Your Growth",
+};
+
 const services = [
   {
     number: "01",
@@ -22,18 +53,76 @@ const services = [
   },
 ];
 
+const socialLinks: { key: keyof SiteSettings; label: string }[] = [
+  { key: "facebook_url", label: "Facebook" },
+  { key: "instagram_url", label: "Instagram" },
+  { key: "linkedin_url", label: "LinkedIn" },
+  { key: "tiktok_url", label: "TikTok" },
+  { key: "youtube_url", label: "YouTube" },
+];
+
+function externalUrl(value?: string): string | undefined {
+  if (!value) return undefined;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function App() {
+  const [settings, setSettings] = useState<SiteSettings>(defaults);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/site-settings")
+      .then((response) => {
+        if (!response.ok) throw new Error("Settings unavailable");
+        return response.json() as Promise<{ settings?: SiteSettings }>;
+      })
+      .then((data) => {
+        if (active && data.settings) setSettings({ ...defaults, ...data.settings });
+      })
+      .catch(() => {
+        // Keep the built-in public content visible if the settings API is temporarily unavailable.
+      });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    const title = settings.seo_title?.trim() || `${settings.business_name || "BrandCarer"} — ${settings.tagline || "We Care. You Grow."}`;
+    const description = settings.seo_description?.trim() || settings.business_description || defaults.business_description!;
+    document.title = title;
+    let meta = document.querySelector('meta[name="description"]');
+    if (!meta) {
+      meta = document.createElement("meta");
+      meta.setAttribute("name", "description");
+      document.head.appendChild(meta);
+    }
+    meta.setAttribute("content", description);
+  }, [settings]);
+
+  const name = settings.business_name?.trim() || "BrandCarer";
+  const tagline = settings.tagline?.trim() || defaults.tagline!;
+  const description = settings.business_description?.trim() || defaults.business_description!;
+  const email = settings.contact_email?.trim();
+  const phone = settings.phone?.trim();
+  const whatsapp = externalUrl(settings.whatsapp_url);
+  const contactHref = whatsapp || (email ? `mailto:${email}` : "#contact");
+  const cta = settings.primary_cta?.trim() || defaults.primary_cta!;
+
   return (
     <main>
       <nav className="nav shell">
-        <a className="brand" href="#" aria-label="BrandCarer home">
+        <a className="brand" href="#" aria-label={`${name} home`}>
           <span className="brand-mark">B<span>·</span></span>
-          <span>brandcarer</span>
+          <span>{name.toLowerCase()}</span>
         </a>
         <div className="nav-links">
           <a href="#services">Services</a>
           <a href="#about">About</a>
-          <a className="nav-cta" href="#contact">Let’s talk <span>↗</span></a>
+          <a className="nav-cta" href="#contact">{cta} <span>↗</span></a>
         </div>
       </nav>
 
@@ -41,14 +130,14 @@ function App() {
         <div className="hero-copy">
           <div className="eyebrow"><span className="pulse" /> CREATIVE & AI-POWERED DIGITAL GROWTH</div>
           <h1>Good ideas.<br /><span>Greater growth.</span></h1>
-          <p className="hero-text">We help ambitious businesses build a stronger presence with creative content, video ads and smarter customer experiences.</p>
+          <p className="hero-text">{description}</p>
           <div className="hero-actions">
-            <a className="button button-primary" href="#contact">Start a project <span>↗</span></a>
+            <a className="button button-primary" href={contactHref}>{cta} <span>↗</span></a>
             <a className="text-link" href="#services">Explore services <span>↓</span></a>
           </div>
-          <div className="hero-note"><span className="note-line" /> A thoughtful partner for your next stage of growth.</div>
+          <div className="hero-note"><span className="note-line" /> {tagline}</div>
         </div>
-        <div className="hero-art" aria-label="Abstract BrandCarer growth illustration">
+        <div className="hero-art" aria-label={`Abstract ${name} growth illustration`}>
           <div className="orbit orbit-one" />
           <div className="orbit orbit-two" />
           <div className="orbit orbit-three" />
@@ -64,7 +153,8 @@ function App() {
         <p className="section-kicker">A LITTLE ABOUT US</p>
         <div>
           <h2>We care about the details.<br /><span>You grow beyond them.</span></h2>
-          <p className="intro-text">BrandCarer brings creative craft and practical technology together, giving growing brands the tools and content to connect with people.</p>
+          <p className="intro-text">{description}</p>
+          {settings.location?.trim() && <p className="business-location">{settings.location}</p>}
         </div>
       </section>
 
@@ -78,7 +168,7 @@ function App() {
             {services.map((service) => (
               <article className="service-card" key={service.number}>
                 <div className="service-top"><span>{service.number} / SERVICE</span><span className="service-arrow">↗</span></div>
-                <h3>BrandCarer<br /><span>{service.name}</span></h3>
+                <h3>{name}<br /><span>{service.name}</span></h3>
                 <h4>{service.title}</h4>
                 <p>{service.description}</p>
                 <div className="tags">{service.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
@@ -92,13 +182,32 @@ function App() {
         <p className="section-kicker">HAVE A PROJECT IN MIND?</p>
         <h2>Let’s make<br /><span>something matter.</span></h2>
         <p>Tell us where you want to go. We’ll help you think through the next step.</p>
-        <a className="button button-primary" href="mailto:hello@brandcarer.com?subject=Let%27s%20talk%20about%20a%20project">Start a conversation <span>↗</span></a>
+        <a className="button button-primary" href={contactHref}>{cta} <span>↗</span></a>
+        <div className="contact-details">
+          {email && <a href={`mailto:${email}`}>{email}</a>}
+          {phone && <a href={`tel:${phone.replace(/[^+\d]/g, "")}`}>{phone}</a>}
+          {whatsapp && <a href={whatsapp} target="_blank" rel="noreferrer">Chat on WhatsApp ↗</a>}
+          {settings.location?.trim() && <span>{settings.location}</span>}
+        </div>
+        {(settings.business_days?.trim() || settings.business_hours?.trim() || settings.timezone?.trim()) && (
+          <div className="business-hours">
+            <span>{settings.business_days}</span>
+            <span>{settings.business_hours}</span>
+            <span>{settings.timezone}</span>
+          </div>
+        )}
+        <div className="social-links">
+          {socialLinks.map(({ key, label }) => {
+            const href = externalUrl(settings[key]);
+            return href ? <a key={key} href={href} target="_blank" rel="noreferrer">{label} ↗</a> : null;
+          })}
+        </div>
       </section>
 
       <footer className="footer shell">
-        <a className="brand" href="#"><span className="brand-mark">B<span>·</span></span><span>brandcarer</span></a>
-        <span>We Care. You Grow.</span>
-        <span>© {new Date().getFullYear()} BrandCarer</span>
+        <a className="brand" href="#"><span className="brand-mark">B<span>·</span></span><span>{name.toLowerCase()}</span></a>
+        <span>{settings.footer_text?.trim() || tagline}</span>
+        <span>© {new Date().getFullYear()} {name}</span>
       </footer>
     </main>
   );
