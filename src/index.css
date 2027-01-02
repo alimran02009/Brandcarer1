@@ -113,3 +113,19 @@ h2 { font-size: clamp(38px,5vw,58px); line-height: 1.13; letter-spacing: -2.7px;
 .contact-details a:hover,.social-links a:hover { text-decoration: underline; }
 .business-hours { color: #8996ad; font-size: 11px; }
 .social-links { padding-top: 18px; border-top: 1px solid #ffffff12; }
+
+
+.enquiry-form{max-width:760px;margin-top:34px;padding:26px;border:1px solid #283750;border-radius:16px;background:linear-gradient(145deg,#111d32,#0c1424)}
+.enquiry-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.enquiry-grid label{display:grid;gap:8px;color:#cbd5e9;font-size:12px}
+.enquiry-grid input,.enquiry-grid select,.enquiry-grid textarea{width:100%;min-width:0;padding:13px 14px;border:1px solid #34445f;border-radius:9px;background:#080f1d;color:#f4f7ff;font:13px "DM Sans",sans-serif;outline:none}
+.enquiry-grid input:focus,.enquiry-grid select:focus,.enquiry-grid textarea:focus{border-color:#00e5ff}
+.enquiry-grid textarea{resize:vertical;line-height:1.6}
+.enquiry-grid select:invalid{color:#8996ad}
+.enquiry-wide{grid-column:1/-1}
+.enquiry-honeypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}
+.enquiry-submit{border:0;cursor:pointer;margin-top:22px}
+.enquiry-submit:disabled{opacity:.6;cursor:wait}
+.enquiry-success{color:#00d6a3;font-size:12px;margin:16px 0 0}
+.enquiry-error{color:#ff9b9b;font-size:12px;margin:16px 0 0}
+@media(max-width:600px){.enquiry-form{padding:18px}.enquiry-grid{grid-template-columns:1fr}.enquiry-wide{grid-column:auto}}
