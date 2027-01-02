@@ -106,3 +106,10 @@ h2 { font-size: clamp(38px,5vw,58px); line-height: 1.13; letter-spacing: -2.7px;
   .footer { gap: 12px; flex-wrap: wrap; padding: 20px 0; }
 }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { scroll-behavior: auto !important; transition: none !important; } }
+
+.business-location { color: #00e5ff; font-size: 12px; margin-top: 18px; }
+.contact-details,.business-hours,.social-links { display: flex; flex-wrap: wrap; gap: 12px 22px; margin-top: 24px; color: #9ba7bd; font-size: 12px; }
+.contact-details a,.social-links a { color: #00e5ff; }
+.contact-details a:hover,.social-links a:hover { text-decoration: underline; }
+.business-hours { color: #8996ad; font-size: 11px; }
+.social-links { padding-top: 18px; border-top: 1px solid #ffffff12; }
