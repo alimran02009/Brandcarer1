@@ -200,6 +200,7 @@ function App() {
         <h2>Let’s make<br /><span>something matter.</span></h2>
         <p>Tell us where you want to go. We’ll help you think through the next step.</p>
         <form className="enquiry-form" onSubmit={submitEnquiry}>
+          <div className="enquiry-form-heading"><div><span className="enquiry-step">01 / START A CONVERSATION</span><h3>Tell us about your project</h3><p>A few details will help us understand what you’re looking to achieve.</p></div><span className="enquiry-spark">✳</span></div>
           <div className="enquiry-grid">
             <label>Your name *<input required minLength={2} maxLength={100} value={enquiry.name} onChange={e=>setEnquiry(v=>({...v,name:e.target.value}))} placeholder="Your full name" /></label>
             <label>Email address *<input required type="email" maxLength={254} value={enquiry.email} onChange={e=>setEnquiry(v=>({...v,email:e.target.value}))} placeholder="you@example.com" /></label>
