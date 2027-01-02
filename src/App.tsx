@@ -92,7 +92,7 @@ function App() {
     finally { setSending(false); }
   }
 
-  useEffect(() => { let active=true; fetch("/api/services").then(r=>{if(!r.ok)throw new Error("Services unavailable");return r.json() as Promise<{services?:{id:string;title:string;description:string}[]}>;}).then(data=>{if(active&&Array.isArray(data.services)&&data.services.length){setServices(data.services.map((item,index)=>({number:String(index+1).padStart(2,"0"),name:item.title.replace(/^BrandCarer\\s*/i,""),title:item.description,description:`Discover how ${item.title} can help your brand move forward.`,tags:[]})));}}).catch(()=>{});return()=>{active=false;};}, []);
+  useEffect(() => { let active=true; fetch("/api/services").then(r=>{if(!r.ok)throw new Error("Services unavailable");return r.json() as Promise<{services?:{id:string;title:string;description:string}[]}>;}).then(data=>{if(active&&Array.isArray(data.services)&&data.services.length){setServices(data.services.map((item,index)=>({number:String(index+1).padStart(2,"0"),name:item.title.replace(/^BrandCarer\\s*/i,""),title:item.description,description:`Discover how ${item.title} can help your brand move forward.`,tags:/creative/i.test(item.title)?["Image posts","Carousel posts","Ad creatives","Captions & copy","Story designs"]: /motion/i.test(item.title)?["UGC-style video ads","Product promo videos","Reels & Shorts","Video editing","Testimonial-style videos"]: /intelligence/i.test(item.title)?["AI chatbots","Instant auto-replies","FAQ automation","Lead capture","Customer support"]:[]})));}}).catch(()=>{});return()=>{active=false;};}, []);
 
   useEffect(() => {
     let active = true;
