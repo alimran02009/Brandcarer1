@@ -213,7 +213,7 @@ function App() {
         </form>
         <div className="contact-details">
           {email && <a href={`mailto:${email}`}>{email}</a>}
-          {phone && <a href={`tel:${phone.replace(/[^+\\d]/g, "")}`}>{phone}</a>}
+          {phone && <a href={`tel:${phone.replace(/[^+\d]/g, "")}`}>{phone}</a>}
           {whatsapp && <a href={whatsapp} target="_blank" rel="noreferrer">Chat on WhatsApp ↗</a>}
           {settings.location?.trim() && <span>{settings.location}</span>}
         </div>
