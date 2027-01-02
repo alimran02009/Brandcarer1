@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import "./admin.css";
 
 type Section = "overview" | "messages" | "services" | "settings";
+type Lead = {id:string;name:string;email:string;company?:string|null;service?:string|null;message:string;status:string;created_at:string};
 type Settings = {
   business_name: string; tagline: string; business_description: string; location: string;
   contact_email: string; phone: string; whatsapp_url: string;
@@ -51,6 +52,8 @@ export default function Admin() {
   const [checking, setChecking] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [leads, setLeads] = useState<Lead[]>([]);
+  const [leadsLoading, setLeadsLoading] = useState(false);
 
   async function loadSession() {
     try {
@@ -86,6 +89,28 @@ export default function Admin() {
     } catch (error) { setNotice(error instanceof Error ? error.message : "Unable to save settings."); }
     finally { setBusy(false); }
   }
+  async function loadLeads() {
+    setLeadsLoading(true);
+    try {
+      const response = await fetch("/api/admin/leads", {credentials:"same-origin"});
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not load enquiries.");
+      setLeads(Array.isArray(data.leads) ? data.leads : []);
+    } catch (error) { setNotice(error instanceof Error ? error.message : "Could not load enquiries."); }
+    finally { setLeadsLoading(false); }
+  }
+  async function updateLeadStatus(id:string,status:string) {
+    setNotice("");
+    try {
+      const response = await fetch(`/api/admin/leads/${encodeURIComponent(id)}`, {method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({status})});
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not update lead.");
+      setLeads(current=>current.map(lead=>lead.id===id?{...lead,status}:lead));
+      setNotice("Lead status updated.");
+    } catch (error) { setNotice(error instanceof Error ? error.message : "Could not update lead."); }
+  }
+  useEffect(() => { if (signedIn && section==="messages") void loadLeads(); }, [signedIn,section]);
+
   async function signOut() {
     setBusy(true);
     try { await fetch("/api/admin/logout", {method:"POST",credentials:"same-origin"}); }
@@ -98,7 +123,10 @@ export default function Admin() {
   return <main className="admin-shell"><aside className="admin-sidebar"><a className="admin-brand" href="/"><span>B·</span> brandcarer</a><p className="admin-side-label">WORKSPACE</p>{nav.map(item=><button key={item.id} className={section===item.id?"active":""} onClick={()=>setSection(item.id)}><span>{item.icon}</span>{item.label}</button>)}<div className="admin-side-bottom"><span className="admin-status-dot"/> Owner workspace <button onClick={signOut}>Sign out ↗</button></div></aside>
   <section className="admin-main"><header className="admin-topbar"><div><span>BRANDCARER</span><h1>{nav.find(item=>item.id===section)?.label}</h1></div><a href="/" target="_blank" rel="noreferrer">View website ↗</a></header>
   {section==="overview"&&<div className="admin-content"><div className="admin-welcome"><p className="admin-eyebrow">YOUR CONTROL CENTRE</p><h2>Good to have you here.</h2><p>Manage your BrandCarer website from one secure place.</p></div><div className="admin-stat-grid"><article><span>INBOX</span><strong>—</strong><small>Customer messages</small></article><article><span>SERVICES</span><strong>3</strong><small>Currently displayed</small></article><article><span>CONTACT EMAIL</span><strong>{settings.contact_email?"Set":"Not set"}</strong><small>Configure in settings</small></article></div><div className="admin-panel-note"><strong>Website setup</strong><p>Complete your business profile, contact channels, social links and SEO details in Website settings.</p></div></div>}
-  {section==="messages"&&<div className="admin-content"><div className="admin-empty"><span>✉</span><h2>Your enquiries will appear here.</h2><p>Customer enquiry inbox and lead management are planned for the next build stage.</p></div></div>}
+  {section==="messages"&&<div className="admin-content admin-leads-content"><div className="leads-toolbar"><div><p className="admin-eyebrow">CUSTOMER PIPELINE</p><h2>Enquiries & leads</h2><p className="admin-muted">Review incoming project requests and update their progress.</p></div><button onClick={()=>void loadLeads()} disabled={leadsLoading}>{leadsLoading?"Refreshing…":"Refresh inbox ↻"}</button></div>
+  {notice&&<p className="admin-notice" role="status">{notice}</p>}
+  {leadsLoading?<div className="admin-empty"><p>Loading enquiries…</p></div>:leads.length===0?<div className="admin-empty"><span>✉</span><h2>No enquiries yet.</h2><p>When a visitor submits the public project enquiry form, it will appear here.</p><a href="/#contact" target="_blank" rel="noreferrer">View public enquiry form ↗</a></div>:
+  <div className="lead-list">{leads.map(lead=><article className="lead-card" key={lead.id}><div className="lead-card-head"><div><h3>{lead.name}</h3><a href={`mailto:${lead.email}`}>{lead.email}</a>{lead.company&&<span>{lead.company}</span>}</div><label>STATUS<select value={lead.status} onChange={e=>void updateLeadStatus(lead.id,e.target.value)}><option value="new">New</option><option value="contacted">Contacted</option><option value="qualified">Qualified</option><option value="converted">Converted</option></select></label></div><div className="lead-meta"><span>{lead.service||"Service not specified"}</span><span>{new Date(lead.created_at.replace(" ","T")+"Z").toLocaleString()}</span></div><p className="lead-message">{lead.message}</p></article>)}</div>}</div>}
   {section==="services"&&<div className="admin-content"><div className="admin-empty"><span>✳</span><h2>Manage your services.</h2><p>Service editing will be enabled in the next build stage.</p><p className="admin-service-list">01 · BrandCarer Creative<br/>02 · BrandCarer Motion<br/>03 · BrandCarer Intelligence</p></div></div>}
   {section==="settings"&&<div className="admin-content"><form className="admin-settings-card admin-settings-wide" onSubmit={saveSettings}><p className="admin-eyebrow">AGENCY CONFIGURATION</p><h2>Website settings</h2><p className="admin-muted">Configure your agency details and how customers find and contact BrandCarer. Optional fields can stay blank until ready.</p>
   <div className="settings-section"><h3>01 · Business profile</h3><p>How your agency is presented.</p><div className="settings-grid">{fields.slice(0,4).map(f=><label className={f.wide?"field-wide":""} key={f.key}>{f.label}<input type={f.type||"text"} placeholder={f.placeholder} value={settings[f.key]} onChange={e=>setSettings(s=>({...s,[f.key]:e.target.value}))}/></label>)}</div></div>
