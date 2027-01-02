@@ -1,8 +1,3 @@
-interface D1Result<T = Record<string, unknown>> {
-  results?: T[];
-  success: boolean;
-}
-
 interface D1Statement {
   first<T = Record<string, unknown>>(): Promise<T | null>;
 }
