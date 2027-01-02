@@ -30,7 +30,7 @@ const defaults: SiteSettings = {
   primary_cta: "Start Your Growth",
 };
 
-const services = [
+const defaultServices = [
   {
     number: "01",
     name: "Creative",
@@ -74,6 +74,7 @@ function externalUrl(value?: string): string | undefined {
 
 function App() {
   const [settings, setSettings] = useState<SiteSettings>(defaults);
+  const [services, setServices] = useState(defaultServices);
   const [enquiry, setEnquiry] = useState({name:"",email:"",company:"",service:"",message:"",website:""});
   const [sending, setSending] = useState(false);
   const [enquiryNotice, setEnquiryNotice] = useState("");
@@ -90,6 +91,8 @@ function App() {
     } catch (error) { setEnquiryNotice(error instanceof Error ? error.message : "Please try again."); }
     finally { setSending(false); }
   }
+
+  useEffect(() => { let active=true; fetch("/api/services").then(r=>{if(!r.ok)throw new Error("Services unavailable");return r.json() as Promise<{services?:{id:string;title:string;description:string}[]}>;}).then(data=>{if(active&&Array.isArray(data.services)&&data.services.length){setServices(data.services.map((item,index)=>({number:String(index+1).padStart(2,"0"),name:item.title.replace(/^BrandCarer\\s*/i,""),title:item.description,description:`Discover how ${item.title} can help your brand move forward.`,tags:[]})));}}).catch(()=>{});return()=>{active=false;};}, []);
 
   useEffect(() => {
     let active = true;
